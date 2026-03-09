@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <div class="company-avatar-lg">{{ app.company_name[0].upper() }}</div>
+    <div>
+      <h2 class="page-title mb-0">
+        {{ app.company_name }}
+        {% if app.priority_flag %}<i class="bi bi-star-fill text-warning ms-2" title="Priority"></i>{% endif %}
+      </h2>
+      <p class="page-subtitle mb-0">{{ app.role_title }}
+        {% if app.location %} · <i class="bi bi-geo-alt me-1"></i>{{ app.location }}{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('main.edit_application', app_id=app.id) }}" class="btn btn-outline-primary">
+      <i class="bi bi-pencil me-1"></i> Edit
+    </a>
+    <a href="{{ url_for('main.applications') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+  </div>
+</div>
+
+<div class="status-banner status-banner-{{ app.status_color }} mb-4">
+  <i class="{{ app.status_icon }} me-2 fs-5"></i>
+  <span class="fw-semibold fs-5">{{ app.application_status }}</span>
+  {% if app.application_tag %}
+  <span class="tag-badge tag-{{ app.application_tag|lower|replace('-','') }} ms-3">{{ app.application_tag }}</span>
+  {% endif %}
+  {% if app.is_overdue %}
+  <span class="badge bg-danger ms-3"><i class="bi bi-exclamation-triangle me-1"></i>Overdue</span>
+  {% elif app.is_near_deadline %}
+  <span class="badge bg-warning text-dark ms-3"><i class="bi bi-clock me-1"></i>Deadline Soon</span>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-info-circle me-2"></i>Application Details</div>
+      <div class="detail-grid">
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-calendar3 me-2"></i>Applied On</span>
+          <span class="detail-value">{{ app.application_date.strftime('%d %B %Y') }}</span>
+        </div>
+        {% if app.deadline %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-hourglass-split me-2"></i>Deadline</span>
+          <span class="detail-value {{ 'text-danger' if app.is_overdue else 'text-warning' if app.is_near_deadline }}">
+            {{ app.deadline.strftime('%d %B %Y') }}
+            {% if app.is_overdue %}<span class="badge bg-danger ms-2">Overdue</span>
+            {% elif app.is_near_deadline %}
+              {% set days = (app.deadline - today).days %}
+              <span class="badge bg-warning text-dark ms-2">
+                {{ 'Today!' if days == 0 else (days ~ ' day' ~ ('s' if days != 1) ~ ' left') }}
+              </span>
+            {% endif %}
+          </span>
+        </div>
+        {% endif %}
+        {% if app.salary_ctc %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-currency-dollar me-2"></i>Salary / CTC</span>
+          <span class="detail-value fw-semibold text-success">{{ app.salary_ctc }}</span>
+        </div>
+        {% endif %}
+        {% if app.job_link %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-link-45deg me-2"></i>Job Link</span>
+          <!-- FIX: added rel="noopener noreferrer" for security on external links -->
+          <a href="{{ app.job_link }}" target="_blank" rel="noopener noreferrer" class="detail-value text-primary">
+            View Job Posting <i class="bi bi-box-arrow-up-right ms-1"></i>
+          </a>
+        </div>
+        {% endif %}
+        {% if app.resume_version %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-file-earmark-text me-2"></i>Resume Version</span>
+          <span class="detail-value"><code>{{ app.resume_version }}</code></span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if app.recruiter_name or app.recruiter_contact %}
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-person-badge me-2"></i>Recruiter</div>
+      <div class="detail-grid">
+        {% if app.recruiter_name %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-person me-2"></i>Name</span>
+          <span class="detail-value">{{ app.recruiter_name }}</span>
+        </div>
+        {% endif %}
+        {% if app.recruiter_contact %}
+        <div class="detail-row">
+          <span class="detail-label"><i class="bi bi-envelope me-2"></i>Contact</span>
+          <span class="detail-value">{{ app.recruiter_contact }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if app.notes %}
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-sticky me-2"></i>Notes</div>
+      <div class="notes-content">{{ app.notes }}</div>
+    </div>
+    {% endif %}
+
+    {% if app.interview_questions_or_experience %}
+    <div class="section-card">
+      <div class="section-card-header"><i class="bi bi-chat-left-text me-2"></i>Interview Experience</div>
+      <div class="notes-content interview-notes">{{ app.interview_questions_or_experience }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-gear me-2"></i>Quick Actions</div>
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('main.edit_application', app_id=app.id) }}" class="btn btn-primary">
+          <i class="bi bi-pencil me-2"></i>Edit Application
+        </a>
+        <div class="dropdown w-100">
+          <button class="btn btn-outline-secondary w-100 dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-arrow-repeat me-2"></i>Change Status
+          </button>
+          <ul class="dropdown-menu w-100">
+            {% for val, label in STATUS_CHOICES %}{% if val != app.application_status %}
+            <li>
+              <form method="POST" action="{{ url_for('main.update_status', app_id=app.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="status" value="{{ val }}">
+                <button type="submit" class="dropdown-item">{{ label }}</button>
+              </form>
+            </li>
+            {% endif %}{% endfor %}
+          </ul>
+        </div>
+        <hr class="my-1">
+        <button class="btn btn-outline-danger"
+                data-delete-url="{{ url_for('main.delete_application', app_id=app.id) }}"
+                data-delete-company="{{ app.company_name | e }}">
+          <i class="bi bi-trash me-2"></i>Delete
+        </button>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-header"><i class="bi bi-clock me-2"></i>Timeline</div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <span class="fw-semibold">Application Submitted</span>
+          <span class="d-block text-muted small">{{ app.application_date.strftime('%d %b %Y') }}</span>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot timeline-dot-{{ app.status_color }}"></div>
+        <div class="timeline-content">
+          <span class="fw-semibold">Current: {{ app.application_status }}</span>
+          <span class="d-block text-muted small">Latest stage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <h5 class="modal-title text-danger" id="deleteModalLabel">
+          <i class="bi bi-trash me-2"></i>Delete Application
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to delete the application for <strong id="deleteCompanyName"></strong>?
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

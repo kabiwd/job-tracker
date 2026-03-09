@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{ title }} | JobTrack</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+
+  <!-- ── Sidebar ──────────────────────────────────────────────── -->
+  <div class="sidebar d-flex flex-column">
+    <div class="sidebar-brand">
+      <span class="brand-icon"><i class="bi bi-briefcase-fill"></i></span>
+      <span class="brand-text">JobTrack</span>
+    </div>
+    <nav class="sidebar-nav flex-grow-1">
+      <a href="{{ url_for('main.dashboard') }}"
+         class="nav-link-item {{ 'active' if request.endpoint == 'main.dashboard' }}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+      </a>
+      <a href="{{ url_for('main.applications') }}"
+         class="nav-link-item {{ 'active' if request.endpoint in ['main.applications', 'main.view_application'] }}">
+        <i class="bi bi-collection-fill"></i> Applications
+      </a>
+      <a href="{{ url_for('main.add_application') }}"
+         class="nav-link-item {{ 'active' if request.endpoint == 'main.add_application' }}">
+        <i class="bi bi-plus-circle-fill"></i> Add New
+      </a>
+      <a href="{{ url_for('main.export_csv') }}" class="nav-link-item">
+        <i class="bi bi-download"></i> Export CSV
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+        <span class="user-name">{{ current_user.username }}</span>
+      </div>
+      <!-- FIX: Logout is now a POST form, not a GET link, to prevent CSRF-based logouts -->
+      <form method="POST" action="{{ url_for('auth.logout') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="logout-btn" title="Logout">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Main Content ─────────────────────────────────────────── -->
+  <div class="main-content">
+    <div class="mobile-topbar d-flex d-lg-none align-items-center px-3 py-2">
+      <button class="btn btn-sm btn-outline-secondary me-2" id="sidebarToggle">
+        <i class="bi bi-list"></i>
+      </button>
+      <span class="fw-bold text-primary"><i class="bi bi-briefcase-fill me-1"></i>JobTrack</span>
+    </div>
+    <div class="content-area">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-container">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show mb-2" role="alert">
+                {% if category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>
+                {% elif category == 'danger' %}<i class="bi bi-exclamation-triangle-fill me-2"></i>
+                {% elif category == 'warning' %}<i class="bi bi-exclamation-circle-fill me-2"></i>
+                {% else %}<i class="bi bi-info-circle-fill me-2"></i>{% endif %}
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+{% else %}
+
+  <!-- ── Auth Layout ──────────────────────────────────────────── -->
+  <div class="auth-wrapper">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="position-fixed top-0 start-50 translate-middle-x mt-3" style="z-index:9999;min-width:360px;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block auth_content %}{% endblock %}
+  </div>
+
+{% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

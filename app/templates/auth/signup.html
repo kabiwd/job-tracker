@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block auth_content %}
+
+<div class="auth-card-wrapper">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo"><i class="bi bi-briefcase-fill"></i></div>
+      <h1 class="auth-title">Create Account</h1>
+      <p class="auth-subtitle">Start tracking your applications today.</p>
+    </div>
+
+    <form method="POST" action="" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ form.username.label.text }}</label>
+        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+        {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ form.email.label.text }}</label>
+        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+        {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ form.password.label.text }}</label>
+        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+        {% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label fw-semibold">{{ form.confirm_password.label.text }}</label>
+        {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else "")) }}
+        {% for error in form.confirm_password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      </div>
+
+      {{ form.submit(class="btn btn-primary btn-lg w-100 auth-submit-btn") }}
+    </form>
+
+    <div class="auth-footer-text">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="auth-link">Log in</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

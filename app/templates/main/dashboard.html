@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-subtitle">Welcome back, <strong>{{ current_user.username }}</strong> 👋</p>
+  </div>
+  <a href="{{ url_for('main.add_application') }}" class="btn btn-primary btn-add-new">
+    <i class="bi bi-plus-lg me-1"></i> Add Application
+  </a>
+</div>
+
+{% if total == 0 %}
+<!-- Empty state for brand new users -->
+<div class="empty-state mt-2">
+  <i class="bi bi-briefcase display-4 text-muted"></i>
+  <h5 class="mt-3">No applications yet</h5>
+  <p class="text-muted">Start tracking your job search by adding your first application.</p>
+  <a href="{{ url_for('main.add_application') }}" class="btn btn-primary mt-1">
+    <i class="bi bi-plus-lg me-1"></i> Add Your First Application
+  </a>
+</div>
+{% else %}
+
+<!-- ── Status Cards ────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card stat-card-total">
+      <div class="stat-icon"><i class="bi bi-stack"></i></div>
+      <div class="stat-value">{{ total }}</div>
+      <div class="stat-label">Total</div>
+    </div>
+  </div>
+  {% for status, label in [('Applied','Applied'),('OA','OA'),('Interview','Interview'),('HR','HR'),('Offer','Offer'),('Rejected','Rejected')] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ url_for('main.applications', status=status) }}" class="text-decoration-none">
+      <div class="stat-card stat-card-{{ STATUS_COLORS[status] }}">
+        <div class="stat-icon"><i class="{{ STATUS_ICONS[status] }}"></i></div>
+        <div class="stat-value">{{ status_counts[status] }}</div>
+        <div class="stat-label">{{ status }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <!-- Left column -->
+  <div class="col-lg-8">
+
+    {% if overdue %}
+    <div class="section-card mb-4 border-danger-subtle">
+      <div class="section-card-header text-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>Overdue Deadlines
+        <span class="badge bg-danger ms-2">{{ overdue|length }}</span>
+      </div>
+      {% for app in overdue %}
+      <div class="deadline-item deadline-overdue">
+        <div class="deadline-info">
+          <span class="fw-semibold">{{ app.company_name }}</span>
+          <span class="text-muted ms-2 small">{{ app.role_title }}</span>
+          {% if app.priority_flag %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}
+        </div>
+        <div class="deadline-date text-danger">
+          <i class="bi bi-calendar-x me-1"></i>{{ app.deadline.strftime('%d %b %Y') }}
+          <span class="badge bg-danger ms-1">Overdue</span>
+        </div>
+        <a href="{{ url_for('main.view_application', app_id=app.id) }}" class="btn btn-sm btn-outline-danger ms-2">View</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if upcoming %}
+    <div class="section-card mb-4">
+      <div class="section-card-header">
+        <i class="bi bi-calendar-event me-2"></i>Upcoming Deadlines
+        <span class="text-muted small ms-2">(next 7 days)</span>
+      </div>
+      {% for app in upcoming %}
+      {% set days_left = (app.deadline - today).days %}
+      <div class="deadline-item {{ 'deadline-near' if days_left <= 3 }}">
+        <div class="deadline-info">
+          <span class="fw-semibold">{{ app.company_name }}</span>
+          <span class="text-muted ms-2 small">{{ app.role_title }}</span>
+          {% if app.priority_flag %}<i class="bi bi-star-fill text-warning ms-1"></i>{% endif %}
+        </div>
+        <div class="deadline-date">
+          <i class="bi bi-calendar3 me-1"></i>{{ app.deadline.strftime('%d %b') }}
+          <span class="badge {{ 'bg-danger' if days_left == 0 else 'bg-warning text-dark' if days_left <= 3 else 'bg-info text-dark' }} ms-1">
+            {{ 'Today!' if days_left == 0 else 'Tomorrow' if days_left == 1 else (days_left ~ ' days') }}
+          </span>
+        </div>
+        <a href="{{ url_for('main.view_application', app_id=app.id) }}" class="btn btn-sm btn-outline-primary ms-2">View</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not overdue and not upcoming %}
+    <div class="empty-state-small mb-4">
+      <i class="bi bi-calendar-check fs-3 text-success"></i>
+      <p class="mb-0 mt-2 text-muted">No upcoming deadlines this week. You're all caught up! 🎉</p>
+    </div>
+    {% endif %}
+
+    <!-- Recent Applications -->
+    <div class="section-card">
+      <div class="section-card-header">
+        <i class="bi bi-clock-history me-2"></i>Recent Applications
+        <a href="{{ url_for('main.applications') }}" class="btn btn-sm btn-link ms-auto p-0">View all →</a>
+      </div>
+      {% if recent %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-head">
+            <tr><th>Company</th><th>Role</th><th>Status</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for app in recent %}
+            <tr>
+              <td>
+                <span class="fw-semibold">{{ app.company_name }}</span>
+                {% if app.priority_flag %}<i class="bi bi-star-fill text-warning ms-1 small"></i>{% endif %}
+              </td>
+              <td class="text-muted">{{ app.role_title }}</td>
+              <td><span class="badge-status badge-{{ app.status_color }}">{{ app.application_status }}</span></td>
+              <td class="text-muted small">{{ app.application_date.strftime('%d %b %Y') }}</td>
+              <td>
+                <a href="{{ url_for('main.view_application', app_id=app.id) }}" class="btn btn-sm btn-ghost">
+                  <i class="bi bi-arrow-right"></i>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state-small">
+        <p class="text-muted mb-0">No applications yet.</p>
+        <a href="{{ url_for('main.add_application') }}" class="btn btn-primary btn-sm mt-2">Add your first one</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-4">
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-bar-chart-fill me-2"></i>Application Pipeline</div>
+      {% for status, label in STATUS_CHOICES %}
+      {% if status_counts[status] > 0 %}
+      <div class="pipeline-row">
+        <span class="pipeline-label">{{ status }}</span>
+        <div class="pipeline-bar-wrap">
+          <div class="pipeline-bar pipeline-bar-{{ STATUS_COLORS[status] }}"
+               style="width: {{ (status_counts[status] / total * 100)|round|int }}%"></div>
+        </div>
+        <span class="pipeline-count">{{ status_counts[status] }}</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if priority_apps %}
+    <div class="section-card mb-4">
+      <div class="section-card-header"><i class="bi bi-star-fill text-warning me-2"></i>Priority Companies</div>
+      {% for app in priority_apps %}
+      <div class="priority-item">
+        <div class="priority-info">
+          <span class="fw-semibold">{{ app.company_name }}</span>
+          <span class="text-muted small d-block">{{ app.role_title }}</span>
+        </div>
+        <span class="badge-status badge-{{ app.status_color }}">{{ app.application_status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="section-card">
+      <div class="section-card-header"><i class="bi bi-lightning-fill me-2"></i>Quick Filters</div>
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('main.applications', priority='1') }}" class="btn btn-outline-warning btn-sm text-start">
+          <i class="bi bi-star-fill me-2"></i>Priority Applications
+        </a>
+        <a href="{{ url_for('main.applications', status='Interview') }}" class="btn btn-outline-warning btn-sm text-start">
+          <i class="bi bi-person-lines-fill me-2"></i>Active Interviews
+        </a>
+        <a href="{{ url_for('main.applications', tag='On-Campus') }}" class="btn btn-outline-info btn-sm text-start">
+          <i class="bi bi-building me-2"></i>On-Campus
+        </a>
+        <a href="{{ url_for('main.applications', tag='Referral') }}" class="btn btn-outline-success btn-sm text-start">
+          <i class="bi bi-people me-2"></i>Referrals
+        </a>
+        <a href="{{ url_for('main.export_csv') }}" class="btn btn-outline-secondary btn-sm text-start">
+          <i class="bi bi-download me-2"></i>Export CSV
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
